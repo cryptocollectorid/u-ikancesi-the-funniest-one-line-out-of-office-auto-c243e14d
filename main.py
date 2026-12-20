@@ -30,15 +30,44 @@ ENTRY = (
 )
 
 
-def main() -> None:
-    assert "\n" not in ENTRY
-    assert len(ENTRY) <= 200, len(ENTRY)
+def validate_line(line: str) -> str:
+    """Return `line` unchanged if it is a valid one-line entry.
+
+    Explicit checks (not asserts, so they survive `python -O`):
+    - must be a single line: no newline or carriage-return characters
+    - must be non-empty after stripping surrounding whitespace
+    - must be at most 200 characters long
+    """
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry must be exactly one line")
+    if not line.strip():
+        raise ValueError("entry must not be empty")
+    if len(line) > 200:
+        raise ValueError(f"entry is {len(line)} characters; limit is 200")
+    return line
+
+
+def write_line(line: str) -> Path:
+    """Validate `line` and write it (plus a trailing newline) to disk.
+
+    Prefers /output/entry.txt (the judge's location); falls back to
+    ./entry.txt when /output is not writable (local runs). Returns the
+    path actually written.
+    """
+    text = validate_line(line) + "\n"
     try:
         out_dir = Path("/output")
         out_dir.mkdir(parents=True, exist_ok=True)
-        (out_dir / "entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
+        target = out_dir / "entry.txt"
+        target.write_text(text, encoding="utf-8")
     except OSError:
-        Path("entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
+        target = Path("entry.txt")
+        target.write_text(text, encoding="utf-8")
+    return target
+
+
+def main() -> None:
+    write_line(ENTRY)
 
 
 if __name__ == "__main__":
